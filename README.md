@@ -6,7 +6,7 @@ Privati programa vienam administratoriui: klientai, užsakymai, statusų srautas
 ## Paleidimas – žingsniai
 
 1. **Supabase projektas**
-   - Sukurkite projektą, SQL Editor'iuje paleiskite `supabase/migrations/20261222000001_init.sql` (arba `supabase db push`).
+   - Sukurkite projektą, SQL Editor'iuje paleiskite pagal eilę `supabase/migrations/20261222000001_init.sql` ir `…000002_invoice_fields.sql` (arba `supabase db push`).
    - *Authentication → Sign In / Providers → Email*: **išjunkite „Allow new users to sign up“**.
    - *Authentication → Users → Add user*: sukurkite savo paskyrą (el. paštas + slaptažodis).
    - Padarykite save administratoriumi (SQL Editor):
@@ -27,7 +27,7 @@ Privati programa vienam administratoriui: klientai, užsakymai, statusų srautas
 - **Statusai:** Naujas → Apmokėta → Gaminama → Paruošta → Išsiųsta/Atiduota (paskutinis pavadinimas pagal pristatymo tipą). Mygtukai užsakymo puslapyje (visi statusai) ir sąraše/skydelyje (kitas statusas).
 - **Laiškai** siunčiami keičiant į *Apmokėta*, *Paruošta*, *Išsiųsta*. Prieš keičiant atsidaro peržiūra su jungikliu „Siųsti laišką klientui“ (pagal nutylėjimą įjungta tik keičiant statusą pirmyn ir jei klientas turi el. paštą). *Išsiųsta* lange galima įrašyti sekimo numerį. *Atiduota* (atsiėmimas vietoje) ir *Gaminama* laiškų nesiunčia. Kiekvienas bandymas (sėkmė/klaida) įrašomas į užsakymo laiškų žurnalą su visu turiniu. Jei Resend nepavyksta, statusas vis tiek pasikeičia ir parodomas įspėjimas.
 - **Skydelis:** užsakymai pagal statusą, neapmokėti paryškinti raudonai, atskiras blokas „laukia ilgiau nei 3 d.“ (pagal `status_changed_at`).
-- **Sąskaita PDF:** `/orders/{id}/invoice` → mygtukas „Sąskaita PDF“ užsakymo puslapyje. Numeris = užsakymo numeris, data = užsakymo sukūrimo data. Jei Nustatymuose PVM tarifas > 0, kainos laikomos **su PVM** ir PDF parodo išskaidymą.
+- **Sąskaita PDF:** `/orders/{id}/invoice` (LT) ir `/orders/{id}/invoice?lang=en` (EN) – mygtukai užsakymo puslapyje. Dizainas atkartoja jūsų sąskaitos pavyzdį (Montserrat, juoda antraštė, raudoni brūkšniai). Pirkėjo adresas imamas iš kliento kortelės. Numeris = užsakymo numeris, data = užsakymo sukūrimo data. Jei Nustatymuose PVM tarifas > 0, kainos laikomos **su PVM** ir PDF parodo išskaidymą.
 - **Nuotraukos** keliamos tiesiai į privatų Supabase Storage bucket'ą `order-photos` (prieiga tik administratoriui, rodomos per laikinas nuorodas).
 
 ## Testai
@@ -40,4 +40,4 @@ npx tsx scripts/test-pdf.mts out.pdf [many]   # sugeneruoja bandomąją sąskait
 
 ## Pastaba dėl dizaino elementų
 
-`public/logo.png` ir PDF antraštės logotipas yra **laikinas** wordmark'as. Pakeitus `public/logo.png` (juodam fonui tinkamas, permatomas PNG), paleiskite `node scripts/build-fonts.mjs`, kad logotipas būtų įterptas ir į PDF.
+`public/logo.png` išgautas iš jūsų sąskaitos PDF (permatomas, baltas/raudonas – skirtas juodam fonui); `src/app/icon.png` – AP ženklelis. Pakeitus `public/logo.png`, paleiskite `node scripts/build-fonts.mjs`, kad logotipas būtų įterptas ir į PDF.

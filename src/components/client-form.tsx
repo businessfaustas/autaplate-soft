@@ -14,6 +14,7 @@ export function ClientForm({ client, next, error }: { client?: Client; next?: st
           <div><label className="label">El. paštas</label><input name="email" type="email" className="input" defaultValue={client?.email ?? ""} /></div>
           <div><label className="label">Telefonas</label><input name="phone" type="tel" className="input" defaultValue={client?.phone ?? ""} /></div>
         </div>
+        <div><label className="label">Adresas (sąskaitai)</label><textarea name="address" rows={3} className="input" placeholder={"Gatvė, nr.\nPašto kodas, miestas\nŠalis"} defaultValue={client?.address ?? ""} /></div>
         <div><label className="label">Pastabos</label><textarea name="notes" rows={3} className="input" defaultValue={client?.notes ?? ""} /></div>
         <button className="btn btn-red w-full">Išsaugoti</button>
       </form>

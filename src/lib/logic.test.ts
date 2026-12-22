@@ -6,8 +6,8 @@ import { renderStatusEmail, type EmailCtx } from "./email/templates";
 const ctx = (over: Partial<EmailCtx["order"]> = {}, tracking?: string): EmailCtx => ({
   order: { id: "1", order_number: "AP-2026-001", client_id: "c", status: "paid", status_changed_at: "", car_make: "BMW", car_model: "M3", car_year: 2020, car_vin: null, delivery_type: "omniva", delivery_address: "Maxima, Taikos pr. 61 <b>", tracking_number: null, shipping_price: 3.5, total: 23.5, payment_status: "paid", amount_paid: 23.5, notes: null, created_at: "", updated_at: "", ...over },
   items: [{ id: "i", order_id: "1", position: 0, description: "Emblema", qty: 2, unit_price: 10 }],
-  client: { id: "c", name: "Jonas <script>", email: "j@x.lt", phone: null, notes: null, created_at: "" },
-  settings: { company_name: "AUTAPLATE", company_code: "", vat_code: "", address: "Klaipėda", phone: "+370", email: "info@autaplate.com", website: "autaplate.com", iban: "", bank_name: "", swift: "", pickup_address: "Klaipėda, X g. 1", pickup_hours: "I–V 9–17", invoice_note: "", vat_rate: 0 },
+  client: { id: "c", name: "Jonas <script>", email: "j@x.lt", phone: null, address: null, notes: null, created_at: "" },
+  settings: { company_name: "AUTAPLATE", company_code: "", vat_code: "", address: "Klaipėda", phone: "+370", email: "info@autaplate.com", website: "autaplate.com", iban: "", bank_name: "", swift: "", pickup_address: "Klaipėda, X g. 1", pickup_hours: "I–V 9–17", invoice_note: "", invoice_note_en: "", contact_name: "", beneficiary: "", vat_rate: 0 },
   tracking, appUrl: "https://app.example.com",
 });
 

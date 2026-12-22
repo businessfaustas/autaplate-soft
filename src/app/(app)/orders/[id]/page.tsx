@@ -26,7 +26,8 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           <p className="text-sm text-zinc-400">Sukurta {dateTimeLt(order.created_at)}</p>
         </div>
         <div className="flex gap-2">
-          <a href={`/orders/${order.id}/invoice`} target="_blank" className="btn">📄 Sąskaita PDF</a>
+          <a href={`/orders/${order.id}/invoice`} target="_blank" className="btn">📄 Sąskaita LT</a>
+          <a href={`/orders/${order.id}/invoice?lang=en`} target="_blank" className="btn">📄 Invoice EN</a>
           <Link href={`/orders/${order.id}/edit`} className="btn">Redaguoti</Link>
         </div>
       </div>

@@ -34,15 +34,15 @@ export async function logout() {
 }
 
 // ───────────── Klientai ─────────────
-const clientSchema = z.object({ name: z.string().trim().min(1, "Įveskite vardą"), email: z.string().trim().email("Neteisingas el. paštas").or(z.literal("")), phone: z.string().trim(), notes: z.string() });
+const clientSchema = z.object({ name: z.string().trim().min(1, "Įveskite vardą"), email: z.string().trim().email("Neteisingas el. paštas").or(z.literal("")), phone: z.string().trim(), address: z.string().trim(), notes: z.string() });
 
 export async function saveClient(fd: FormData) {
   const { supabase } = await requireUser();
-  const parsed = clientSchema.safeParse({ name: fd.get("name") ?? "", email: fd.get("email") ?? "", phone: fd.get("phone") ?? "", notes: fd.get("notes") ?? "" });
+  const parsed = clientSchema.safeParse({ name: fd.get("name") ?? "", email: fd.get("email") ?? "", phone: fd.get("phone") ?? "", address: fd.get("address") ?? "", notes: fd.get("notes") ?? "" });
   const id = String(fd.get("id") ?? "");
   const next = String(fd.get("next") ?? "");
   if (!parsed.success) redirect(`/clients/${id || "new"}?error=${encodeURIComponent(parsed.error.issues[0].message)}${next ? `&next=${encodeURIComponent(next)}` : ""}`);
-  const row = { name: parsed.data.name, email: parsed.data.email || null, phone: parsed.data.phone || null, notes: parsed.data.notes || null };
+  const row = { name: parsed.data.name, email: parsed.data.email || null, phone: parsed.data.phone || null, address: parsed.data.address || null, notes: parsed.data.notes || null };
   let clientId = id;
   if (id) { const { error } = await supabase.from("clients").update(row).eq("id", id); if (error) throw new Error(error.message); }
   else { const { data, error } = await supabase.from("clients").insert(row).select("id").single(); if (error) throw new Error(error.message); clientId = data.id; }
@@ -217,7 +217,7 @@ export async function saveSettings(fd: FormData) {
   const { error } = await supabase.from("settings").update({
     company_name: s("company_name"), company_code: s("company_code"), vat_code: s("vat_code"), address: s("address"), phone: s("phone"), email: s("email"),
     website: s("website"), iban: s("iban").replace(/\s+/g, ""), bank_name: s("bank_name"), swift: s("swift"), pickup_address: s("pickup_address"),
-    pickup_hours: s("pickup_hours"), invoice_note: s("invoice_note"), vat_rate: Math.min(100, Math.max(0, num(fd.get("vat_rate")))),
+    pickup_hours: s("pickup_hours"), invoice_note: s("invoice_note"), invoice_note_en: s("invoice_note_en"), contact_name: s("contact_name"), beneficiary: s("beneficiary"), vat_rate: Math.min(100, Math.max(0, num(fd.get("vat_rate")))),
   }).eq("id", true);
   if (error) throw new Error(error.message);
   redirect("/settings?saved=1");

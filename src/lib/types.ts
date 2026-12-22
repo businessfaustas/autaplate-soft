@@ -2,7 +2,7 @@ export type OrderStatus = "new" | "paid" | "in_production" | "ready" | "done";
 export type PaymentStatus = "unpaid" | "partial" | "paid";
 export type DeliveryType = "pickup" | "omniva" | "dpd";
 
-export type Client = { id: string; name: string; email: string | null; phone: string | null; notes: string | null; created_at: string };
+export type Client = { id: string; name: string; email: string | null; phone: string | null; address: string | null; notes: string | null; created_at: string };
 export type OrderItem = { id: string; order_id: string; position: number; description: string; qty: number; unit_price: number };
 export type Order = {
   id: string; order_number: string; client_id: string; status: OrderStatus; status_changed_at: string;
@@ -12,6 +12,6 @@ export type Order = {
 };
 export type Settings = {
   company_name: string; company_code: string; vat_code: string; address: string; phone: string; email: string; website: string;
-  iban: string; bank_name: string; swift: string; pickup_address: string; pickup_hours: string; invoice_note: string; vat_rate: number;
+  iban: string; bank_name: string; swift: string; pickup_address: string; pickup_hours: string; invoice_note: string; invoice_note_en: string; contact_name: string; beneficiary: string; vat_rate: number;
 };
 export type EmailLog = { id: string; order_id: string; to_status: OrderStatus | null; to_email: string; subject: string; success: boolean; error: string | null; sent_at: string };

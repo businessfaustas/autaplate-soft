@@ -14,7 +14,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div className="min-h-dvh pb-20 md:pb-8">
       <header className="sticky top-0 z-30 border-b-4 border-brand bg-black">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
-          <Link href="/" className="shrink-0">{/* eslint-disable-next-line @next/next/no-img-element */}<img src="/logo.png" alt="AUTAPLATE" className="h-7 w-auto" /></Link>
+          <Link href="/" className="shrink-0">{/* eslint-disable-next-line @next/next/no-img-element */}<img src="/logo.png" alt="AUTAPLATE" className="h-10 w-auto" /></Link>
           <Nav />
           <form action={logout}><button className="text-xs text-zinc-400 hover:text-white">Atsijungti</button></form>
         </div>
