@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { isStale, nextStatus, paymentFromAmounts, statusHasEmail, statusLabel } from "./status";
-import { renderStatusEmail, type EmailCtx } from "./email/templates";
+import { renderStatusEmail, renderInvoiceEmail, type EmailCtx } from "./email/templates";
 
 const ctx = (over: Partial<EmailCtx["order"]> = {}, tracking?: string): EmailCtx => ({
   order: { id: "1", order_number: "AP-2026-001", client_id: "c", status: "paid", status_changed_at: "", car_make: "BMW", car_model: "M3", car_year: 2020, car_vin: null, delivery_type: "omniva", delivery_address: "Maxima, Taikos pr. 61 <b>", tracking_number: null, shipping_price: 3.5, total: 23.5, payment_status: "paid", amount_paid: 23.5, notes: null, created_at: "", updated_at: "", ...over },
@@ -46,4 +46,11 @@ test("emails: content, escaping, variants", () => {
   assert.doesNotMatch(renderStatusEmail("done", ctx())!.html, /sekimo numeris/);
   assert.equal(renderStatusEmail("done", ctx({ delivery_type: "pickup" })), null);
   assert.equal(renderStatusEmail("in_production", ctx()), null);
+});
+
+test("invoice e-mail + attachment note", () => {
+  const lt = renderInvoiceEmail(ctx(), "lt"); assert.match(lt.subject, /^Sąskaita AP-2026-001/); assert.match(lt.html, /pridedama prie šio laiško/);
+  const en = renderInvoiceEmail(ctx(), "en"); assert.match(en.subject, /^Invoice AP-2026-001/); assert.match(en.html, /attached to this e-mail/);
+  assert.doesNotMatch(renderStatusEmail("paid", ctx())!.html, /pridedama prie šio laiško/);
+  assert.match(renderStatusEmail("paid", { ...ctx(), invoiceLang: "lt" })!.html, /pridedama prie šio laiško/);
 });

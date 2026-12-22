@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { changeStatus, previewStatusEmail, type PreviewResult } from "@/app/actions";
+type InvLang = "lt" | "en";
 import { STATUS_FLOW, nextStatus, statusHasEmail, statusLabel, STATUS_COLORS } from "@/lib/status";
 import type { DeliveryType, OrderStatus, PaymentStatus } from "@/lib/types";
 
@@ -60,6 +61,8 @@ function ConfirmModal({ order, to, onClose, onDone }: { order: StatusOrder; to: 
   const hasAddr = !!order.clientEmail;
   const [send, setSend] = useState(forward && hasAddr);
   const [tracking, setTracking] = useState(order.tracking_number ?? "");
+  const [attach, setAttach] = useState(to === "paid");
+  const [invLang, setInvLang] = useState<InvLang>("lt");
   const [markPaid, setMarkPaid] = useState(to === "paid" && order.payment_status !== "paid");
   const [preview, setPreview] = useState<PreviewResult | null>(null);
   const [busy, start] = useTransition();
@@ -68,12 +71,12 @@ function ConfirmModal({ order, to, onClose, onDone }: { order: StatusOrder; to: 
 
   useEffect(() => {
     if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => { previewStatusEmail(order.id, to, tracking).then(setPreview).catch(() => setPreview({ none: true, reason: "Nepavyko sukurti peržiūros" })); }, 250);
+    timer.current = setTimeout(() => { previewStatusEmail(order.id, to, tracking, attach ? invLang : null).then(setPreview).catch(() => setPreview({ none: true, reason: "Nepavyko sukurti peržiūros" })); }, 250);
     return () => { if (timer.current) clearTimeout(timer.current); };
-  }, [order.id, to, tracking]);
+  }, [order.id, to, tracking, attach, invLang]);
 
   const confirm = () => start(async () => {
-    const r = await changeStatus(order.id, to, { sendEmail: send, tracking, markPaid });
+    const r = await changeStatus(order.id, to, { sendEmail: send, tracking, markPaid, attachInvoice: send && attach ? invLang : null });
     if (!r.ok) { setErr(r.error); return; }
     onDone(r.email === "failed" ? `Statusas pakeistas, bet laiško išsiųsti nepavyko: ${r.error}` : undefined);
   });
@@ -97,10 +100,17 @@ function ConfirmModal({ order, to, onClose, onDone }: { order: StatusOrder; to: 
               <span className="block text-xs text-zinc-400">{hasAddr ? order.clientEmail : "Klientas neturi el. pašto adreso"}</span></span>
             <input type="checkbox" disabled={!hasAddr} checked={send} onChange={(e) => setSend(e.target.checked)} className="h-6 w-11 shrink-0 cursor-pointer accent-[#E00000]" />
           </label>
+          {statusHasEmail(to, order.delivery_type) && (
+            <div className={`flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-panel2 p-3 ${send ? "" : "opacity-50"}`}>
+              <label className="flex items-center gap-3"><input type="checkbox" className="h-5 w-5 accent-[#E00000]" checked={attach} disabled={!send} onChange={(e) => setAttach(e.target.checked)} /><span className="text-sm font-semibold">📎 Pridėti sąskaitą (PDF)</span></label>
+              {attach && <select className="input !w-auto !py-1.5 text-sm" value={invLang} onChange={(e) => setInvLang(e.target.value as InvLang)}><option value="lt">Lietuvių</option><option value="en">English</option></select>}
+            </div>
+          )}
           {preview && "subject" in preview && (
             <div className={send ? "" : "opacity-40"}>
               <p className="label">Laiško peržiūra</p>
-              <p className="mb-2 text-sm"><span className="text-zinc-400">Tema:</span> {preview.subject}</p>
+              <p className="mb-1 text-sm"><span className="text-zinc-400">Tema:</span> {preview.subject}</p>
+              {attach && <p className="mb-2 text-sm text-zinc-400">📎 Prisegama: {order.order_number}.pdf</p>}
               <iframe title="Laiško peržiūra" sandbox="" srcDoc={preview.html} className="h-[420px] w-full rounded-lg border border-line bg-white" />
             </div>
           )}

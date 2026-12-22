@@ -14,7 +14,7 @@ await db.exec(`
   grant execute on function auth.uid() to authenticated, anon;
   grant all on storage.objects to authenticated;
 `);
-await db.exec(readFileSync("supabase/migrations/20261222000001_init.sql", "utf8") + readFileSync("supabase/migrations/20261222000002_invoice_fields.sql", "utf8") + readFileSync("supabase/migrations/20261222000003_services.sql", "utf8"));
+await db.exec(readFileSync("supabase/migrations/20261222000001_init.sql", "utf8") + readFileSync("supabase/migrations/20261222000002_invoice_fields.sql", "utf8") + readFileSync("supabase/migrations/20261222000003_services.sql", "utf8") + readFileSync("supabase/migrations/20261222000004_email_attachment.sql", "utf8"));
 await db.exec(`grant all on all tables in schema public to authenticated; grant select on all tables in schema public to anon;`);
 const A = "11111111-1111-1111-1111-111111111111", B = "22222222-2222-2222-2222-222222222222";
 await db.exec(`insert into auth.users values ('${A}'),('${B}'); insert into public.admin_users values ('${A}');`);

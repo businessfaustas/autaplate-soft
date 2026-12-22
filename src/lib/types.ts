@@ -15,4 +15,4 @@ export type Settings = {
   company_name: string; company_code: string; vat_code: string; address: string; phone: string; email: string; website: string;
   iban: string; bank_name: string; swift: string; pickup_address: string; pickup_hours: string; invoice_note: string; invoice_note_en: string; contact_name: string; beneficiary: string; vat_rate: number;
 };
-export type EmailLog = { id: string; order_id: string; to_status: OrderStatus | null; to_email: string; subject: string; success: boolean; error: string | null; sent_at: string };
+export type EmailLog = { id: string; order_id: string; to_status: OrderStatus | null; to_email: string; subject: string; success: boolean; error: string | null; sent_at: string; attachment_name: string | null };

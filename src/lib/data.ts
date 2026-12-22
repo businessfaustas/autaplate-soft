@@ -22,7 +22,7 @@ export async function getOrderExtras(id: string) {
   const supabase = await createClient();
   const [photos, emails, history] = await Promise.all([
     supabase.from("order_photos").select("*").eq("order_id", id).order("created_at"),
-    supabase.from("email_log").select("id,order_id,to_status,to_email,subject,success,error,sent_at").eq("order_id", id).order("sent_at", { ascending: false }),
+    supabase.from("email_log").select("id,order_id,to_status,to_email,subject,success,error,sent_at,attachment_name").eq("order_id", id).order("sent_at", { ascending: false }),
     supabase.from("order_status_history").select("*").eq("order_id", id).order("changed_at", { ascending: false }),
   ]);
   const rows = photos.data ?? [];

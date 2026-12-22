@@ -6,7 +6,8 @@ import { headers } from "next/headers";
 import { z } from "zod";
 import { createClient, requireUser } from "@/lib/supabase/server";
 import { getOrderFull, getSettings } from "@/lib/data";
-import { renderStatusEmail, type RenderedEmail } from "@/lib/email/templates";
+import { renderStatusEmail, renderInvoiceEmail, type RenderedEmail } from "@/lib/email/templates";
+import { generateInvoicePdf, type Lang } from "@/lib/pdf/invoice";
 import { sendEmail } from "@/lib/email/send";
 import { statusHasEmail, paymentFromAmounts } from "@/lib/status";
 import { num } from "@/lib/format";
@@ -163,20 +164,20 @@ export async function setPayment(fd: FormData) {
 // ───────────── Statusas + el. laiškas ─────────────
 export type PreviewResult = { subject: string; html: string; to: string | null } | { none: true; reason: string };
 
-export async function previewStatusEmail(orderId: string, to: OrderStatus, tracking: string): Promise<PreviewResult> {
+export async function previewStatusEmail(orderId: string, to: OrderStatus, tracking: string, invoiceLang: Lang | null = null): Promise<PreviewResult> {
   await requireUser();
   if (!STATUSES.includes(to)) return { none: true, reason: "Neteisingas statusas" };
   const order = await getOrderFull(orderId);
   if (!order) return { none: true, reason: "Užsakymas nerastas" };
   if (!statusHasEmail(to, order.delivery_type)) return { none: true, reason: "Šiam statusui laiškas nesiunčiamas." };
-  const r = renderStatusEmail(to, { order, items: order.items, client: order.client, settings: await getSettings(), tracking, appUrl: await appUrl() });
+  const r = renderStatusEmail(to, { order, items: order.items, client: order.client, settings: await getSettings(), tracking, appUrl: await appUrl(), invoiceLang });
   if (!r) return { none: true, reason: "Šiam statusui laiškas nesiunčiamas." };
   return { ...r, to: order.client.email };
 }
 
 export type ChangeResult = { ok: true; email: "sent" | "skipped" | "failed" | "no-email-address"; error?: string } | { ok: false; error: string };
 
-export async function changeStatus(orderId: string, to: OrderStatus, opts: { sendEmail: boolean; tracking?: string; markPaid?: boolean }): Promise<ChangeResult> {
+export async function changeStatus(orderId: string, to: OrderStatus, opts: { sendEmail: boolean; tracking?: string; markPaid?: boolean; attachInvoice?: Lang | null }): Promise<ChangeResult> {
   const { supabase } = await requireUser();
   if (!STATUSES.includes(to)) return { ok: false, error: "Neteisingas statusas" };
   const order = await getOrderFull(orderId);
@@ -196,12 +197,19 @@ export async function changeStatus(orderId: string, to: OrderStatus, opts: { sen
   if (!order.client.email) return { ok: true, email: "no-email-address" };
 
   const updated = { ...order, ...(patch as object) } as typeof order;
-  const mail: RenderedEmail | null = renderStatusEmail(to, { order: updated, items: order.items, client: order.client, settings: await getSettings(), tracking: tracking || order.tracking_number, appUrl: await appUrl() });
+  const settings = await getSettings();
+  const lang = opts.attachInvoice === "en" ? "en" : opts.attachInvoice === "lt" ? "lt" : null;
+  const mail: RenderedEmail | null = renderStatusEmail(to, { order: updated, items: order.items, client: order.client, settings, tracking: tracking || order.tracking_number, appUrl: await appUrl(), invoiceLang: lang });
   if (!mail) return { ok: true, email: "skipped" };
-  const res = await sendEmail({ to: order.client.email, subject: mail.subject, html: mail.html });
+  let attachments: { filename: string; content: Uint8Array }[] | undefined;
+  if (lang) {
+    try { attachments = [{ filename: `${order.order_number}.pdf`, content: await generateInvoicePdf({ order: updated, items: order.items, client: order.client, settings, lang }) }]; }
+    catch (e) { return { ok: true, email: "failed", error: "Nepavyko sugeneruoti sąskaitos PDF: " + (e instanceof Error ? e.message : String(e)) }; }
+  }
+  const res = await sendEmail({ to: order.client.email, subject: mail.subject, html: mail.html, attachments });
   await supabase.from("email_log").insert({
     order_id: orderId, to_status: to, to_email: order.client.email, subject: mail.subject, html: mail.html,
-    resend_id: res.ok ? res.id : null, success: res.ok, error: res.ok ? null : res.error,
+    resend_id: res.ok ? res.id : null, success: res.ok, error: res.ok ? null : res.error, attachment_name: attachments?.[0]?.filename ?? null,
   });
   revalidatePath(`/orders/${orderId}`);
   return res.ok ? { ok: true, email: "sent" } : { ok: true, email: "failed", error: res.error };
@@ -268,4 +276,31 @@ export async function deleteService(fd: FormData) {
   await supabase.from("services").delete().eq("id", id);
   revalidatePath("/", "layout");
   redirect("/services");
+}
+
+// ───────────── Sąskaita el. paštu (be statuso keitimo) ─────────────
+export async function previewInvoiceEmail(orderId: string, lang: Lang): Promise<{ subject: string; html: string; to: string | null; filename: string } | { none: true; reason: string }> {
+  await requireUser();
+  const order = await getOrderFull(orderId);
+  if (!order) return { none: true, reason: "Užsakymas nerastas" };
+  const r = renderInvoiceEmail({ order, items: order.items, client: order.client, settings: await getSettings(), appUrl: await appUrl() }, lang === "en" ? "en" : "lt");
+  return { ...r, to: order.client.email, filename: `${order.order_number}.pdf` };
+}
+
+export async function sendInvoiceEmail(orderId: string, lang: Lang): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { supabase } = await requireUser();
+  const l: Lang = lang === "en" ? "en" : "lt";
+  const order = await getOrderFull(orderId);
+  if (!order) return { ok: false, error: "Užsakymas nerastas" };
+  if (!order.client.email) return { ok: false, error: "Klientas neturi el. pašto adreso" };
+  const settings = await getSettings();
+  const mail = renderInvoiceEmail({ order, items: order.items, client: order.client, settings, appUrl: await appUrl() }, l);
+  let pdf: Uint8Array;
+  try { pdf = await generateInvoicePdf({ order, items: order.items, client: order.client, settings, lang: l }); }
+  catch (e) { return { ok: false, error: "Nepavyko sugeneruoti PDF: " + (e instanceof Error ? e.message : String(e)) }; }
+  const filename = `${order.order_number}.pdf`;
+  const res = await sendEmail({ to: order.client.email, subject: mail.subject, html: mail.html, attachments: [{ filename, content: pdf }] });
+  await supabase.from("email_log").insert({ order_id: orderId, to_status: null, to_email: order.client.email, subject: mail.subject, html: mail.html, resend_id: res.ok ? res.id : null, success: res.ok, error: res.ok ? null : res.error, attachment_name: filename });
+  revalidatePath(`/orders/${orderId}`);
+  return res.ok ? { ok: true } : { ok: false, error: res.error };
 }

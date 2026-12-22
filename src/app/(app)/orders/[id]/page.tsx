@@ -4,6 +4,7 @@ import { getOrderExtras, getOrderFull } from "@/lib/data";
 import { StatusControl } from "@/components/status-control";
 import { PaymentBadge } from "@/components/order-card";
 import { ConfirmButton } from "@/components/confirm-button";
+import { SendInvoiceButton } from "@/components/send-invoice-button";
 import { PhotoUploader } from "@/components/photo-uploader";
 import { EmailLogItem } from "@/components/email-log-item";
 import { deleteOrder, deletePhoto, setPayment } from "@/app/actions";
@@ -25,9 +26,10 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           <h1 className="text-2xl font-bold">{order.order_number}</h1>
           <p className="text-sm text-zinc-400">Sukurta {dateTimeLt(order.created_at)}</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <a href={`/orders/${order.id}/invoice`} target="_blank" className="btn">📄 Sąskaita LT</a>
           <a href={`/orders/${order.id}/invoice?lang=en`} target="_blank" className="btn">📄 Invoice EN</a>
+          <SendInvoiceButton orderId={order.id} orderNumber={order.order_number} clientEmail={order.client.email} />
           <Link href={`/orders/${order.id}/edit`} className="btn">Redaguoti</Link>
         </div>
       </div>
@@ -101,7 +103,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
 
       <section className="card space-y-3">
         <h2 className="font-bold">Išsiųsti laiškai ({emails.length})</h2>
-        {emails.length ? <ul className="space-y-2">{emails.map((e) => <EmailLogItem key={e.id} id={e.id} subject={e.subject} to={e.to_email} ok={e.success} error={e.error} at={e.sent_at} />)}</ul> : <p className="text-sm text-zinc-500">Laiškų dar nesiųsta.</p>}
+        {emails.length ? <ul className="space-y-2">{emails.map((e) => <EmailLogItem key={e.id} id={e.id} subject={e.subject} to={e.to_email} ok={e.success} error={e.error} at={e.sent_at} attachment={e.attachment_name} />)}</ul> : <p className="text-sm text-zinc-500">Laiškų dar nesiųsta.</p>}
       </section>
 
       <section className="card">

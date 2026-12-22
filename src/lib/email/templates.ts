@@ -5,7 +5,7 @@ import { carLabel } from "../format";
 const esc = (s: string | null | undefined) =>
   (s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-export type EmailCtx = { order: Order; items: OrderItem[]; client: Client; settings: Settings; tracking?: string | null; appUrl: string };
+export type EmailCtx = { order: Order; items: OrderItem[]; client: Client; settings: Settings; tracking?: string | null; appUrl: string; invoiceLang?: "lt" | "en" | null };
 export type RenderedEmail = { subject: string; html: string };
 
 const RED = "#E00000";
@@ -46,6 +46,8 @@ function summary(ctx: EmailCtx): string {
     <tr><td style="padding:10px 0 0 0;font-size:15px;"><strong>Iš viso</strong></td><td align="right" style="padding:10px 0 0 0;font-size:15px;"><strong>${eur(order.total)}</strong></td></tr></table>`;
 }
 
+const attachNote = (ctx: EmailCtx) => ctx.invoiceLang === "en" ? p(`<strong>Invoice ${esc(ctx.order.order_number)}</strong> is attached to this e-mail as a PDF.`) : ctx.invoiceLang ? p(`Sąskaita faktūra <strong>${esc(ctx.order.order_number)}</strong> pridedama prie šio laiško PDF formatu.`) : "";
+
 const deliveryName = (o: Order) => (o.delivery_type === "omniva" ? "Omniva" : o.delivery_type === "dpd" ? "DPD" : "");
 
 export function renderStatusEmail(to: OrderStatus, ctx: EmailCtx): RenderedEmail | null {
@@ -58,7 +60,7 @@ export function renderStatusEmail(to: OrderStatus, ctx: EmailCtx): RenderedEmail
     return {
       subject: `Gavome apmokėjimą – užsakymas ${order.order_number}`,
       html: shell(ctx, "Apmokėjimas gautas, pradedame gaminti.", "Apmokėjimas gautas",
-        hello + p(`Dėkojame! Gavome apmokėjimą už užsakymą ${ref}.`) + p("Pradedame gaminti Jūsų užsakymą. Kai jis bus paruoštas, informuosime atskiru laišku.") + summary(ctx)),
+        hello + p(`Dėkojame! Gavome apmokėjimą už užsakymą ${ref}.`) + p("Pradedame gaminti Jūsų užsakymą. Kai jis bus paruoštas, informuosime atskiru laišku.") + summary(ctx) + attachNote(ctx)),
     };
   }
   if (to === "ready") {
@@ -70,7 +72,7 @@ export function renderStatusEmail(to: OrderStatus, ctx: EmailCtx): RenderedEmail
       : p(`Jūsų užsakymas ${ref} paruoštas. Artimiausiu metu jį išsiųsime${order.delivery_address ? ` į pasirinktą paštomatą: <strong>${esc(order.delivery_address)}</strong>` : ""} ir atsiųsime siuntos informaciją.`);
     return {
       subject: `Užsakymas ${order.order_number} paruoštas`,
-      html: shell(ctx, isPickup ? "Užsakymas paruoštas atsiėmimui." : "Užsakymas paruoštas, netrukus išsiųsime.", "Užsakymas paruoštas", hello + body + summary(ctx)),
+      html: shell(ctx, isPickup ? "Užsakymas paruoštas atsiėmimui." : "Užsakymas paruoštas, netrukus išsiųsime.", "Užsakymas paruoštas", hello + body + summary(ctx) + attachNote(ctx)),
     };
   }
   if (to === "done" && order.delivery_type !== "pickup") {
@@ -82,8 +84,28 @@ export function renderStatusEmail(to: OrderStatus, ctx: EmailCtx): RenderedEmail
       subject: `Užsakymas ${order.order_number} išsiųstas`,
       html: shell(ctx, "Užsakymas išsiųstas.", "Užsakymas išsiųstas",
         hello + p(`Jūsų užsakymas ${ref} išsiųstas.`) + box(info) +
-        p("Kai siunta bus pristatyta į paštomatą, gausite pranešimą iš siuntų tarnybos.") + summary(ctx)),
+        p("Kai siunta bus pristatyta į paštomatą, gausite pranešimą iš siuntų tarnybos.") + summary(ctx) + attachNote(ctx)),
     };
   }
   return null;
+}
+
+/** Atskiras laiškas „Sąskaita“ (be statuso keitimo) – PDF prisegamas siuntimo metu. */
+export function renderInvoiceEmail(ctx: EmailCtx, lang: "lt" | "en"): RenderedEmail {
+  const { order, client } = ctx;
+  const c = { ...ctx, invoiceLang: lang };
+  if (lang === "en") {
+    return {
+      subject: `Invoice ${order.order_number}`,
+      html: shell(c, `Invoice ${order.order_number}`, "Your invoice",
+        p(`Hello ${esc(client.name)},`) + p(`Please find the invoice for order <strong>${esc(order.order_number)}</strong> attached to this e-mail.`) + summary(c) +
+        (order.payment_status === "paid" ? p("The order is paid in full. Thank you!") : p("Payment details are included in the attached invoice."))),
+    };
+  }
+  return {
+    subject: `Sąskaita ${order.order_number}`,
+    html: shell(c, `Sąskaita ${order.order_number}`, "Jūsų sąskaita",
+      p(`Sveiki, ${esc(client.name)},`) + p(`Siunčiame sąskaitą už užsakymą <strong>${esc(order.order_number)}</strong>. Ji pridedama prie šio laiško PDF formatu.`) + summary(c) +
+      (order.payment_status === "paid" ? p("Užsakymas apmokėtas pilnai. Dėkojame!") : p("Mokėjimo rekvizitai nurodyti pridėtoje sąskaitoje."))),
+  };
 }
