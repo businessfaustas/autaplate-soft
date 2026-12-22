@@ -33,3 +33,16 @@ export async function getOrderExtras(id: string) {
     history: (history.data ?? []) as { id: string; from_status: string | null; to_status: string; changed_at: string }[],
   };
 }
+
+export type ServiceWithUrl = import("./types").Service & { photoUrl: string | null };
+export async function getServices(includeInactive = false): Promise<ServiceWithUrl[]> {
+  const supabase = await createClient();
+  let q = supabase.from("services").select("*").order("sort").order("name");
+  if (!includeInactive) q = q.eq("active", true);
+  const { data } = await q;
+  const rows = (data ?? []) as import("./types").Service[];
+  const withPhoto = rows.filter((r) => r.photo_path);
+  const signed = withPhoto.length ? (await supabase.storage.from("order-photos").createSignedUrls(withPhoto.map((r) => r.photo_path!), 3600)).data ?? [] : [];
+  const map = new Map(withPhoto.map((r, i) => [r.id, signed[i]?.signedUrl ?? null]));
+  return rows.map((r) => ({ ...r, photoUrl: map.get(r.id) ?? null }));
+}

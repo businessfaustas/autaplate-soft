@@ -6,7 +6,7 @@ Privati programa vienam administratoriui: klientai, užsakymai, statusų srautas
 ## Paleidimas – žingsniai
 
 1. **Supabase projektas**
-   - Sukurkite projektą, SQL Editor'iuje paleiskite pagal eilę `supabase/migrations/20261222000001_init.sql` ir `…000002_invoice_fields.sql` (arba `supabase db push`).
+   - Sukurkite projektą, SQL Editor'iuje paleiskite pagal eilę visas `supabase/migrations/*.sql` (`…000001`, `…000002`, `…000003`) (arba `supabase db push`).
    - *Authentication → Sign In / Providers → Email*: **išjunkite „Allow new users to sign up“**.
    - *Authentication → Users → Add user*: sukurkite savo paskyrą (el. paštas + slaptažodis).
    - Padarykite save administratoriumi (SQL Editor):

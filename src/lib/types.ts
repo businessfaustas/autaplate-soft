@@ -3,6 +3,7 @@ export type PaymentStatus = "unpaid" | "partial" | "paid";
 export type DeliveryType = "pickup" | "omniva" | "dpd";
 
 export type Client = { id: string; name: string; email: string | null; phone: string | null; address: string | null; notes: string | null; created_at: string };
+export type Service = { id: string; name: string; description: string | null; default_price: number; photo_path: string | null; sort: number; active: boolean };
 export type OrderItem = { id: string; order_id: string; position: number; description: string; qty: number; unit_price: number };
 export type Order = {
   id: string; order_number: string; client_id: string; status: OrderStatus; status_changed_at: string;

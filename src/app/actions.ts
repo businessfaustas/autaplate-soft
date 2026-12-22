@@ -42,7 +42,8 @@ export async function saveClient(fd: FormData) {
   const id = String(fd.get("id") ?? "");
   const next = String(fd.get("next") ?? "");
   if (!parsed.success) redirect(`/clients/${id || "new"}?error=${encodeURIComponent(parsed.error.issues[0].message)}${next ? `&next=${encodeURIComponent(next)}` : ""}`);
-  const row = { name: parsed.data.name, email: parsed.data.email || null, phone: parsed.data.phone || null, address: parsed.data.address || null, notes: parsed.data.notes || null };
+  if (!parsed.data.email && !parsed.data.phone) redirect(`/clients/${id || "new"}?error=${encodeURIComponent("Nurodykite telefoną arba el. paštą")}${next ? `&next=${encodeURIComponent(next)}` : ""}`);
+  const row = { name: parsed.data.name, email: parsed.data.email ? parsed.data.email.toLowerCase() : null, phone: parsed.data.phone || null, address: parsed.data.address || null, notes: parsed.data.notes || null };
   let clientId = id;
   if (id) { const { error } = await supabase.from("clients").update(row).eq("id", id); if (error) throw new Error(error.message); }
   else { const { data, error } = await supabase.from("clients").insert(row).select("id").single(); if (error) throw new Error(error.message); clientId = data.id; }
@@ -68,8 +69,27 @@ export async function saveOrder(fd: FormData) {
   const id = String(fd.get("id") ?? "");
   const back = (msg: string) => redirect(`/orders/${id ? `${id}/edit` : "new"}?error=${encodeURIComponent(msg)}`);
 
-  const clientId = String(fd.get("client_id") ?? "");
-  if (!clientId) back("Pasirinkite klientą");
+  let clientId = String(fd.get("client_id") ?? "");
+  if (!clientId) {
+    // Naujas klientas tiesiai užsakymo formoje
+    const name = String(fd.get("new_client_name") ?? "").trim();
+    const email = String(fd.get("new_client_email") ?? "").trim().toLowerCase();
+    const phone = String(fd.get("new_client_phone") ?? "").trim();
+    const address = String(fd.get("new_client_address") ?? "").trim();
+    if (!name) back("Įveskite kliento vardą");
+    if (!email && !phone) back("Nurodykite kliento telefoną arba el. paštą");
+    if (email && !z.string().email().safeParse(email).success) back("Neteisingas kliento el. paštas");
+    // Jei toks klientas jau yra (pagal el. paštą arba telefoną) – naudojame jį, kad nesidubliuotų
+    let found: string | undefined;
+    if (email) found = (await supabase.from("clients").select("id").eq("email", email).limit(1)).data?.[0]?.id;
+    if (!found && phone) found = (await supabase.from("clients").select("id").eq("phone", phone).limit(1)).data?.[0]?.id;
+    if (found) clientId = found;
+    else {
+      const { data, error } = await supabase.from("clients").insert({ name, email: email || null, phone: phone || null, address: address || null }).select("id").single();
+      if (error) throw new Error(error.message);
+      clientId = data.id;
+    }
+  }
 
   let rawItems: unknown[] = [];
   try { rawItems = JSON.parse(String(fd.get("items") ?? "[]")); } catch { /* tuščia */ }
@@ -221,4 +241,31 @@ export async function saveSettings(fd: FormData) {
   }).eq("id", true);
   if (error) throw new Error(error.message);
   redirect("/settings?saved=1");
+}
+
+// ───────────── Paslaugų katalogas ─────────────
+export async function saveService(fd: FormData) {
+  const { supabase } = await requireUser();
+  const id = String(fd.get("id") ?? "");
+  const name = String(fd.get("name") ?? "").trim();
+  if (!name) redirect(`/services/${id || "new"}?error=${encodeURIComponent("Įveskite pavadinimą")}`);
+  const row: Record<string, unknown> = {
+    name, description: String(fd.get("description") ?? "").trim() || null,
+    default_price: Math.max(0, num(fd.get("default_price"))), active: fd.get("active") === "on",
+  };
+  const photo = String(fd.get("photo_path") ?? "");
+  if (photo) row.photo_path = photo;
+  if (id) { const { error } = await supabase.from("services").update(row).eq("id", id); if (error) throw new Error(error.message); }
+  else { const { error } = await supabase.from("services").insert(row); if (error) throw new Error(error.message); }
+  revalidatePath("/", "layout");
+  redirect("/services");
+}
+export async function deleteService(fd: FormData) {
+  const { supabase } = await requireUser();
+  const id = String(fd.get("id"));
+  const { data } = await supabase.from("services").select("photo_path").eq("id", id).single();
+  if (data?.photo_path) await supabase.storage.from("order-photos").remove([data.photo_path]);
+  await supabase.from("services").delete().eq("id", id);
+  revalidatePath("/", "layout");
+  redirect("/services");
 }

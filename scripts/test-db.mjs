@@ -14,7 +14,7 @@ await db.exec(`
   grant execute on function auth.uid() to authenticated, anon;
   grant all on storage.objects to authenticated;
 `);
-await db.exec(readFileSync("supabase/migrations/20261222000001_init.sql", "utf8") + readFileSync("supabase/migrations/20261222000002_invoice_fields.sql", "utf8"));
+await db.exec(readFileSync("supabase/migrations/20261222000001_init.sql", "utf8") + readFileSync("supabase/migrations/20261222000002_invoice_fields.sql", "utf8") + readFileSync("supabase/migrations/20261222000003_services.sql", "utf8"));
 await db.exec(`grant all on all tables in schema public to authenticated; grant select on all tables in schema public to anon;`);
 const A = "11111111-1111-1111-1111-111111111111", B = "22222222-2222-2222-2222-222222222222";
 await db.exec(`insert into auth.users values ('${A}'),('${B}'); insert into public.admin_users values ('${A}');`);
@@ -43,4 +43,7 @@ blocked = false; try { await as(B, "authenticated", `select next_order_number()`
 ok((await as(null, "anon", `select * from orders`).catch(() => ({ rows: [] }))).rows.length === 0, "anon sees 0 orders (RLS)");
 ok((await as(A, "authenticated", `select * from admin_users`)).rows.length === 0, "admin_users not readable by clients");
 ok((await as(A, "authenticated", `select * from order_counters`)).rows.length === 0, "order_counters not readable directly");
+await as(A, "authenticated", `insert into services (name, default_price) values ('Etiketė', 25)`);
+ok((await as(A, "authenticated", `select * from services`)).rows.length === 1, "admin can use services");
+ok((await as(B, "authenticated", `select * from services`)).rows.length === 0, "non-admin sees 0 services");
 process.exit(fails ? 1 : 0);
