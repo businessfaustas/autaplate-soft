@@ -21,6 +21,12 @@ Privati programa vienam administratoriui: klientai, užsakymai, statusų srautas
 4. **Diegimas**: `npm run deploy` (arba `npm run preview` lokaliai Workers aplinkoje). Lokaliai: `npm run dev`.
 5. Prisijunkite → **Nustatymai**: užpildykite įmonės kodą, **IBAN**, banką, atsiėmimo adresą ir laiką (naudojami sąskaitoje ir laiškuose).
 
+## Diegimas į Vercel (alternatyva Cloudflare)
+
+1. Įkelkite projektą į GitHub (jau yra šakoje) arba naudokite `vercel` CLI. Vercel → *Add New Project* → importuokite repozitoriją. Framework: Next.js (aptinkamas automatiškai), build komandos keisti nereikia.
+2. *Settings → Environment Variables*: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_APP_URL` (jūsų Vercel adresas), `RESEND_API_KEY`, `EMAIL_FROM`.
+3. Supabase: *Authentication → URL Configuration* nustatykite Site URL į Vercel adresą.
+
 ## Kaip veikia
 
 - **Užsakymo nr.** `AP-YYYY-NNN` generuoja DB (skaitiklis kiekvieniems metams iš naujo). Suma = pozicijos + pristatymas (perskaičiuoja DB trigeriai).
